@@ -126,14 +126,21 @@ public class LibraryActivity extends AppCompatActivity {
                     c.put("title", t == null ? id : t.optString("title", "Untitled"));
                     c.put("cover", t == null ? "" : t.optString("cover", ""));
                     c.put("type", t == null ? "" : t.optString("type", ""));
+                    // Title details don't carry a chapter count — the chapters endpoint does.
+                    String total = "";
+                    try {
+                        String chRaw = ApiClient.getCached("/comick/chapters?id=" + ApiClient.q(id), 10 * 60 * 1000);
+                        JSONArray ch = chRaw == null ? null : new JSONObject(chRaw).optJSONArray("data");
+                        if (ch != null && ch.length() > 0) total = String.valueOf(ch.length());
+                    } catch (Exception ignored) {}
+                    c.put("chapterTotal", total);
                     String st = t == null ? "" : t.optString("status", "");
                     c.put("status", prettyStatus(st));
                     c.put("rawStatus", st);
                     c.put("updated", t == null ? "" : t.optString("latestChapter", ""));
                     JSONObject p = progress.optJSONObject(id);
                     if (p != null) {
-                        String total = t == null ? "" : String.valueOf(t.opt("latestChapter"));
-                        if (total.equals("0") || total.equals("null")) total = "";
+                        total = c.optString("chapterTotal", "");
                         c.put("continueLabel", "Ch. " + chapNum(p.optString("chapter_label", "1")) + (total.isEmpty() ? "" : "/" + total));
                         c.put("lastRead", relTime(p.optString("updated_at", "")));
                         c.put("lastReadTs", ts(p.optString("updated_at", "")));
