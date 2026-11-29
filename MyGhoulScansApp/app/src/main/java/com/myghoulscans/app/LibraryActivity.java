@@ -332,8 +332,8 @@ public class LibraryActivity extends AppCompatActivity {
     /** Strip a leading "Ch." / "Chapter" so progress labels never double up. */
     private static String chapNum(String s) {
         if (s == null) return "?";
-        String v = s.trim().replaceFirst("(?i)^chapter\\s*", "").replaceFirst("(?i)^ch\\.?\\s*", "");
-        return v.isEmpty() ? "?" : v;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+(?:\\.\\d+)?").matcher(s);
+        return m.find() ? m.group() : "?";
     }
 
     private static String relTime(String iso) {

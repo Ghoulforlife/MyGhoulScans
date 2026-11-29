@@ -3355,7 +3355,8 @@ function chapterItemHtml(c, progress, counts) {
 }
 // Progress labels already contain "Ch. " — never prepend it twice.
 function chapNumLabel(label) {
-  return String(label == null ? '?' : label).replace(/^\s*chapter\s*/i, '').replace(/^\s*ch\.?\s*/i, '').trim() || '?';
+  const m = String(label == null ? '' : label).match(/\d+(?:\.\d+)?/);
+  return m ? m[0] : '?';
 }
 function chapterListHtml(chapters, progress, counts, manga) {
   const total = chapters.length;
