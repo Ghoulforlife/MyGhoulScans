@@ -257,11 +257,12 @@ public class LibraryActivity extends AppCompatActivity {
 
         TextView title = new TextView(this);
         String t = o.optString("title", "Untitled");
+        String shortT = shortTitle(t);
         String ty = o.optString("type", "");
-        title.setText(ty.isEmpty() ? t : t + "  ·  " + ty);
+        title.setText(shortT.equals(t) && !ty.isEmpty() ? shortT + "  ·  " + ty : shortT);
         title.setTextColor(0xFFFFFFFF);
         title.setTextSize(11);
-        title.setMaxLines(2);
+        title.setMaxLines(1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2.4f));
         r.addView(title);
@@ -314,6 +315,22 @@ public class LibraryActivity extends AppCompatActivity {
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));
         row.addView(tv);
+    }
+
+    /** Keeps long library titles from stretching the table (e.g. "That Time..."). */
+    private static String shortTitle(String s) {
+        if (s == null || s.trim().isEmpty()) return "Untitled";
+        String t = s.trim();
+        String[] words = t.split("\\s+");
+        if (words.length <= 3 && t.length() <= 28) return t;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < Math.min(2, words.length); i++) {
+            if (i > 0) b.append(' ');
+            b.append(words[i]);
+        }
+        String out = b.toString();
+        if (out.length() > 20) out = out.substring(0, 20).trim();
+        return out + "...";
     }
 
     private static String prettyStatus(String s) {

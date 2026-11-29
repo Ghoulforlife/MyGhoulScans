@@ -338,9 +338,8 @@ public class ComicDetailActivity extends AppCompatActivity {
             buildRecs();
             Button readBtn = (Button) findViewById(R.id.detailRead);
             if (resumeIdx >= 0 && resumeUrl != null && !resumeUrl.isEmpty()) {
-                String num = "?";
-                try { Object n = chapters.getJSONObject(resumeIdx).opt("number"); num = n == null ? "?" : String.valueOf(n); } catch (Exception ignored) {}
-                readBtn.setText("Continue Ch. " + firstNum(String.valueOf(num)) + "/" + chapters.length());
+                // Chapter progress lives in the library only — keep the comic CTA clean.
+                readBtn.setText("Continue");
             } else {
                 readBtn.setText("Read First");
             }
@@ -371,8 +370,7 @@ public class ComicDetailActivity extends AppCompatActivity {
             try {
                 JSONObject p = pr.getJSONObject(i);
                 if (mangaId.equals(p.optString("manga_id", ""))) {
-                    String label = resumeLabel.isEmpty() ? p.optString("chapter_label", "Ch. ?") : resumeLabel;
-                    ((TextView) findViewById(R.id.detailProgress)).setText("Resume Ch. " + firstNum(label) + "/" + chapters.length());
+                    ((TextView) findViewById(R.id.detailProgress)).setText("Resume reading");
                     return;
                 }
             } catch (Exception ignored) {}

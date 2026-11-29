@@ -222,6 +222,9 @@ public class HomeActivity extends AppCompatActivity {
     private void addProgress(View card, JSONObject o) {
         String label = o.optString("chapterLabel", "");
         if (label.isEmpty()) return;
+        // Keep x/y progress in the library only; home just shows where to resume.
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)?)").matcher(label);
+        label = m.find() ? "Ch. " + m.group(1) : "Ch. ?";
         TextView t = new TextView(this);
         t.setText(label + " · " + o.optInt("page", 0) + " pages read");
         t.setTextColor(0xFF2ECC71);
