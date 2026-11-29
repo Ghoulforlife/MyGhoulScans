@@ -29,7 +29,7 @@ public class LibraryActivity extends AppCompatActivity {
     private String typeFilter = "All types";
     private String statusFilter = "All status";
     private String loadError;
-    private String sortBy = "added";
+    private String sortBy = "updated";
     private boolean sortAsc = false;
 
     @Override
@@ -69,7 +69,6 @@ public class LibraryActivity extends AppCompatActivity {
         findViewById(R.id.libHeadStatus).setOnClickListener(v -> sortBy("status"));
         findViewById(R.id.libHeadLastRead).setOnClickListener(v -> sortBy("lastRead"));
         findViewById(R.id.libHeadUpdated).setOnClickListener(v -> sortBy("updated"));
-        findViewById(R.id.libHeadAdded).setOnClickListener(v -> sortBy("added"));
 
         if (!ApiClient.isSignedIn()) {
             TextView t = new TextView(this);
@@ -264,7 +263,7 @@ public class LibraryActivity extends AppCompatActivity {
         title.setTextSize(11);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2.6f));
+        title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2.4f));
         r.addView(title);
 
         TextView cont = new TextView(this);
@@ -273,13 +272,12 @@ public class LibraryActivity extends AppCompatActivity {
         cont.setTextSize(10);
         cont.setMaxLines(1);
         cont.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        cont.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f));
+        cont.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f));
         r.addView(cont);
 
-        addCell(r, o.optString("status", "—"), 0.8f, 0xFFBBBBBB);
-        addCell(r, o.optString("lastRead", "—"), 0.9f, 0xFF979BA8);
-        addCell(r, o.optString("updated", ""), 0.8f, 0xFF979BA8);
-        addCell(r, o.optString("added", ""), 0.9f, 0xFF979BA8);
+        addCell(r, o.optString("status", "—"), 0.7f, 0xFFBBBBBB);
+        addCell(r, o.optString("lastRead", "—"), 0.8f, 0xFF979BA8);
+        addCell(r, o.optString("updated", ""), 0.7f, 0xFF979BA8);
 
         Button del = new Button(this);
         del.setText("x");
