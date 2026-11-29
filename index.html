@@ -3353,6 +3353,10 @@ function chapterItemHtml(c, progress, counts) {
       <span class="cmeta">${c.date ? `<span class="cdate">${esc(timeAgo(c.date))}</span>` : ''}<span class="read-count ${n ? '' : 'none'}" title="people that read this chapter">&#128065; ${n.toLocaleString()}</span></span>
     </div>`;
 }
+// Progress labels already contain "Ch. " — never prepend it twice.
+function chapNumLabel(label) {
+  return String(label == null ? '?' : label).replace(/^\s*chapter\s*/i, '').replace(/^\s*ch\.?\s*/i, '').trim() || '?';
+}
 function chapterListHtml(chapters, progress, counts, manga) {
   const total = chapters.length;
   const group = manga && manga.source ? String(manga.source).replace(/^cx:/, '') : 'Mangakakalot';
@@ -4800,12 +4804,12 @@ async function renderLibrary() {
       if (r.kind === 'orig') {
         const first = (r.list || [])[0];
         contCell = prog
-          ? `<a class="lib-link" data-resume="${esc(r.id)}">Ch. ${esc(prog.chapter_label || '?')}</a>`
+          ? `<a class="lib-link" data-resume="${esc(r.id)}">Ch. ${esc(chapNumLabel(prog.chapter_label))}</a>`
           : (first ? `<a class="lib-link" data-start-orig="${first.id}">Start</a>` : '<span class="small">—</span>');
       } else {
         const t = totals.get(r.id) || {};
         contCell = prog
-          ? `<a class="lib-link" data-resume="${esc(r.id)}">Ch. ${esc(prog.chapter_label || '?')}${t.max !== null && t.max !== undefined ? ` / ${esc(t.max)}` : ''}</a>`
+          ? `<a class="lib-link" data-resume="${esc(r.id)}">Ch. ${esc(chapNumLabel(prog.chapter_label))}${t.max !== null && t.max !== undefined ? ` / ${esc(t.max)}` : ''}</a>`
           : (t.minUrl ? `<a class="lib-link" data-start="${esc(t.minUrl)}">Start Ch. ${esc(t.min)}</a>` : '<span class="small">—</span>');
       }
       const lastRead = prog && prog.updated_at ? esc(relTime(prog.updated_at)) : '<span class="small">—</span>';
@@ -5635,7 +5639,7 @@ async function renderUserProfile(userId) {
               <div class="prof-read-thumb">${spinner(1)}</div>
               <div class="prof-read-info">
                 <div class="prof-read-title">Loading…</div>
-                <div class="prof-read-ch">Ch. ${esc(String(p.chapter_label || p.chapter_id))}</div>
+                <div class="prof-read-ch">Ch. ${esc(chapNumLabel(p.chapter_label || p.chapter_id))}</div>
               </div>
             </div>`).join('') : '<div class="centered small">Not reading anything yet</div>'}</div>
         </div>

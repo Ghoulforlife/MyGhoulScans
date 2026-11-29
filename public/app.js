@@ -1714,6 +1714,10 @@ function chapterItemHtml(c, progress, counts) {
       <span class="cmeta">${c.date ? `<span class="cdate">${esc(timeAgo(c.date))}</span>` : ''}<span class="read-count ${n ? '' : 'none'}" title="people that read this chapter">&#128065; ${n.toLocaleString()}</span></span>
     </div>`;
 }
+// Progress labels already contain "Ch. " — never prepend it twice.
+function chapNumLabel(label) {
+  return String(label == null ? '?' : label).replace(/^\s*chapter\s*/i, '').replace(/^\s*ch\.?\s*/i, '').trim() || '?';
+}
 function chapterListHtml(chapters, progress, counts, manga) {
   const total = chapters.length;
   const group = manga && manga.source ? String(manga.source).replace(/^cx:/, '') : 'Mangakakalot';
@@ -1832,7 +1836,7 @@ async function renderTitle(mangaId) {
           ${manga.description ? `<div class="summary">${esc(cleanDesc(manga.description))}</div>` : ''}
           ${tags.length ? `<div class="chips">${tags.map((t) => `<a class="chip" href="#/genre/${encodeURIComponent(genreSlug(t))}" title="More ${esc(t)} comics">${esc(t)}</a>`).join('')}</div>` : ''}
           <div class="title-actions">
-            ${progress ? `<button class="btn primary" id="resumeBtn">Continue: Ch. ${esc(progress.chapter_label || '?')} &#183; p.${progress.page + 1}</button>` : ''}
+            ${progress ? `<button class="btn primary" id="resumeBtn">Continue: Ch. ${esc(chapNumLabel(progress.chapter_label))}${chapters.length ? ` / ${chapters.length}` : ''} &#183; p.${progress.page + 1}</button>` : ''}
             ${!progress && chapters.length ? `<button class="btn primary" id="startBtn">Read Chapter ${esc(firstChapterLabel(chapters))}</button>` : ''}
             <button class="btn ${followed ? 'primary' : ''}" id="followBtn">${currentUser ? (followed ? 'In Library' : 'Add to Library') : (followed ? 'Bookmarked' : 'Bookmark')}</button>
             ${MGSApp.isApp ? `<button class="btn ghost" id="downloadAllBtn" style="font-size:13px">Download all chapters</button>` : ''}
@@ -3169,12 +3173,12 @@ async function renderLibrary() {
       if (r.kind === 'orig') {
         const first = (r.list || [])[0];
         contCell = prog
-          ? `<a class="lib-link" data-resume="${esc(r.id)}">Ch. ${esc(prog.chapter_label || '?')}</a>`
+          ? `<a class="lib-link" data-resume="${esc(r.id)}">Ch. ${esc(chapNumLabel(prog.chapter_label))}${r.list && r.list.length ? ` / ${r.list.length}` : ''}</a>`
           : (first ? `<a class="lib-link" data-start-orig="${first.id}">Start</a>` : '<span class="small">—</span>');
       } else {
         const t = totals.get(r.id) || {};
         contCell = prog
-          ? `<a class="lib-link" data-resume="${esc(r.id)}">Ch. ${esc(prog.chapter_label || '?')}${t.max !== null && t.max !== undefined ? ` / ${esc(t.max)}` : ''}</a>`
+          ? `<a class="lib-link" data-resume="${esc(r.id)}">Ch. ${esc(chapNumLabel(prog.chapter_label))}${t.max !== null && t.max !== undefined ? ` / ${esc(t.max)}` : ''}</a>`
           : (t.minUrl ? `<a class="lib-link" data-start="${esc(t.minUrl)}">Start Ch. ${esc(t.min)}</a>` : '<span class="small">—</span>');
       }
       const lastRead = prog && prog.updated_at ? esc(relTime(prog.updated_at)) : '<span class="small">—</span>';
@@ -3388,7 +3392,7 @@ async function renderOriginalSeries(sid) {
           <div class="tagline">by ${esc(s.author || 'a reader')} &middot; original comic</div>
           ${s.description ? `<div class="summary">${esc(s.description)}</div>` : ''}
           <div class="title-actions">
-            ${progress ? `<button class="btn primary" id="resumeBtn">Continue: Ch. ${esc(progress.chapter_label || '')} &#183; p.${progress.page + 1}</button>` : ''}
+            ${progress ? `<button class="btn primary" id="resumeBtn">Continue: Ch. ${esc(chapNumLabel(progress.chapter_label))}${list.length ? ` / ${list.length}` : ''} &#183; p.${progress.page + 1}</button>` : ''}
             ${list.length ? `<button class="btn ${progress ? 'ghost' : 'primary'}" id="startBtn">Start: Ch. ${esc(list[0].num || '?')}</button>` : ''}
             <button class="btn ${followed ? 'primary' : ''}" id="followBtn">${currentUser ? (followed ? 'In Library' : 'Add to Library') : 'Bookmark'}</button>
             ${isOwner ? `<button class="btn ghost" id="addChBtn">+ Add chapter</button>` : ''}
@@ -4003,7 +4007,7 @@ async function renderUserProfile(userId) {
               <div class="prof-read-thumb">${spinner(1)}</div>
               <div class="prof-read-info">
                 <div class="prof-read-title">Loading…</div>
-                <div class="prof-read-ch">Ch. ${esc(String(p.chapter_label || p.chapter_id))}</div>
+                <div class="prof-read-ch">Ch. ${esc(chapNumLabel(p.chapter_label || p.chapter_id))}</div>
               </div>
             </div>`).join('') : '<div class="centered small">Not reading anything yet</div>'}</div>
         </div>

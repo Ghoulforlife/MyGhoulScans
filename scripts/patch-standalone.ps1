@@ -27,6 +27,13 @@ $html = $html.Replace($oldFn, $newFn)
 # 2. Pass manga through
 $html = $html.Replace('chapterListHtml(chapters, progress, readCounts)', 'chapterListHtml(chapters, progress, readCounts, manga)')
 
+# 2b. Normalize progress labels ("Ch. Ch. 16" -> "Ch. 16 / 16")
+$chapNumFn = Cut $app '// Progress labels already contain' 'function chapterListHtml(chapters, progress, counts, manga) {'
+$html = $html.Replace('function chapterListHtml(chapters, progress, counts, manga) {', $chapNumFn + 'function chapterListHtml(chapters, progress, counts, manga) {')
+$html = $html.Replace('Ch. ${esc(prog.chapter_label || ' + "'?'" + ')}', 'Ch. ${esc(chapNumLabel(prog.chapter_label))}')
+$html = $html.Replace('Ch. ${esc(prog.chapter_label || ' + "''" + ')}', 'Ch. ${esc(chapNumLabel(prog.chapter_label))}')
+$html = $html.Replace('Ch. ${esc(String(p.chapter_label || p.chapter_id))}', 'Ch. ${esc(chapNumLabel(p.chapter_label || p.chapter_id))}')
+
 # 3. New sort/filter handlers (replaces the old expand handler)
 $newHandlers = Cut $app "    // Chapter table: sortable columns, goto filter, and result count." "    view.querySelectorAll('.row-ctrl')"
 $oldHandlers = Cut $html "    `$('#chapterExpand')?.addEventListener('click', () => {" "    view.querySelectorAll('.row-ctrl')"

@@ -340,7 +340,7 @@ public class ComicDetailActivity extends AppCompatActivity {
             if (resumeIdx >= 0 && resumeUrl != null && !resumeUrl.isEmpty()) {
                 String num = "?";
                 try { Object n = chapters.getJSONObject(resumeIdx).opt("number"); num = n == null ? "?" : String.valueOf(n); } catch (Exception ignored) {}
-                readBtn.setText("Continue Ch. " + num);
+                readBtn.setText("Continue Ch. " + firstNum(String.valueOf(num)) + "/" + chapters.length);
             } else {
                 readBtn.setText("Read First");
             }
@@ -372,7 +372,7 @@ public class ComicDetailActivity extends AppCompatActivity {
                 JSONObject p = pr.getJSONObject(i);
                 if (mangaId.equals(p.optString("manga_id", ""))) {
                     String label = resumeLabel.isEmpty() ? p.optString("chapter_label", "Ch. ?") : resumeLabel;
-                    ((TextView) findViewById(R.id.detailProgress)).setText("Resume " + label);
+                    ((TextView) findViewById(R.id.detailProgress)).setText("Resume Ch. " + firstNum(label) + "/" + chapters.length);
                     return;
                 }
             } catch (Exception ignored) {}

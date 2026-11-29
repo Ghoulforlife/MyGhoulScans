@@ -132,7 +132,9 @@ public class LibraryActivity extends AppCompatActivity {
                     c.put("updated", t == null ? "" : t.optString("latestChapter", ""));
                     JSONObject p = progress.optJSONObject(id);
                     if (p != null) {
-                        c.put("continueLabel", p.optString("chapter_label", "Ch. 1"));
+                        String total = t == null ? "" : String.valueOf(t.opt("latestChapter"));
+                        if (total.equals("0") || total.equals("null")) total = "";
+                        c.put("continueLabel", "Ch. " + chapNum(p.optString("chapter_label", "1")) + (total.isEmpty() ? "" : "/" + total));
                         c.put("lastRead", relTime(p.optString("updated_at", "")));
                         c.put("lastReadTs", ts(p.optString("updated_at", "")));
                     } else {
@@ -325,6 +327,13 @@ public class LibraryActivity extends AppCompatActivity {
             java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
             return f.parse(iso.replace('T', ' ').substring(0, Math.min(19, iso.length()))).getTime();
         } catch (Exception e) { return 0; }
+    }
+
+    /** Strip a leading "Ch." / "Chapter" so progress labels never double up. */
+    private static String chapNum(String s) {
+        if (s == null) return "?";
+        String v = s.trim().replaceFirst("(?i)^chapter\\s*", "").replaceFirst("(?i)^ch\\.?\\s*", "");
+        return v.isEmpty() ? "?" : v;
     }
 
     private static String relTime(String iso) {
