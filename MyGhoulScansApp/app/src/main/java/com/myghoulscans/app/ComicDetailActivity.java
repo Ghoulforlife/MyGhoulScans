@@ -601,7 +601,23 @@ public class ComicDetailActivity extends AppCompatActivity {
 
         TextView t = new TextView(this);
         t.setText(label);
-        t.setTextColor(0xFFFFFFFF);
+        boolean isRead = DownloadStore.isRead(this, mangaId, url);
+        boolean isCurrent = url.equals(resumeUrl);
+        if (isCurrent) {
+            // Where you are right now — brightest red glow.
+            row.setBackgroundColor(0xFF5A1A22);
+            t.setTextColor(0xFFFF6B6B);
+            t.setShadowLayer(10, 0, 0, 0xFFE11D2E);
+            t.setText(label + "  ●");
+        } else if (isRead) {
+            // Already opened — red glow so it's obvious at a glance.
+            row.setBackgroundColor(0xFF3A141B);
+            t.setTextColor(0xFFE11D2E);
+            t.setShadowLayer(7, 0, 0, 0x99E11D2E);
+            t.setText(label + "  ✓");
+        } else {
+            t.setTextColor(0xFFFFFFFF);
+        }
         t.setTextSize(12);
         t.setSingleLine(true);
         t.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f));
