@@ -29,7 +29,7 @@ public class LibraryActivity extends AppCompatActivity {
     private String typeFilter = "All types";
     private String statusFilter = "All status";
     private String loadError;
-    private String sortBy = "updated";
+    private String sortBy = "lastRead";
     private boolean sortAsc = false;
 
     @Override
@@ -68,7 +68,6 @@ public class LibraryActivity extends AppCompatActivity {
         findViewById(R.id.libHeadContinue).setOnClickListener(v -> sortBy("continue"));
         findViewById(R.id.libHeadStatus).setOnClickListener(v -> sortBy("status"));
         findViewById(R.id.libHeadLastRead).setOnClickListener(v -> sortBy("lastRead"));
-        findViewById(R.id.libHeadUpdated).setOnClickListener(v -> sortBy("updated"));
 
         if (!ApiClient.isSignedIn()) {
             TextView t = new TextView(this);
@@ -121,8 +120,10 @@ public class LibraryActivity extends AppCompatActivity {
                 try {
                     String raw = ApiClient.getCached("/comick/title?id=" + ApiClient.q(id), 10 * 60 * 1000);
                     JSONObject t = raw == null ? null : new JSONObject(raw).optJSONObject("data");
+                    String apiTitle = t == null ? "" : t.optString("title", "");
+                    if (apiTitle.isEmpty() || "Untitled".equals(apiTitle)) apiTitle = titleFromId(id);
                     c.put("id", id);
-                    c.put("title", t == null ? id : t.optString("title", "Untitled"));
+                    c.put("title", apiTitle);
                     c.put("cover", t == null ? "" : t.optString("cover", ""));
                     c.put("type", t == null ? "" : t.optString("type", ""));
                     // Title details don't carry a chapter count — the chapters endpoint does.
@@ -153,7 +154,7 @@ public class LibraryActivity extends AppCompatActivity {
                     c.put("addedTs", ts(addedStr));
                 } catch (Exception e) {
                     try {
-                        c.put("id", id); c.put("title", id); c.put("cover", "");
+                        c.put("id", id); c.put("title", titleFromId(id)); c.put("cover", "");
                         c.put("type", ""); c.put("status", "—"); c.put("rawStatus", "");
                         c.put("updated", ""); c.put("continueLabel", "Start Ch. 1");
                         c.put("lastRead", "—"); c.put("added", "");
@@ -257,14 +258,13 @@ public class LibraryActivity extends AppCompatActivity {
 
         TextView title = new TextView(this);
         String t = o.optString("title", "Untitled");
-        String shortT = shortTitle(t);
         String ty = o.optString("type", "");
-        title.setText(shortT.equals(t) && !ty.isEmpty() ? shortT + "  ·  " + ty : shortT);
+        title.setText(ty.isEmpty() ? t : t + "  ·  " + ty);
         title.setTextColor(0xFFFFFFFF);
         title.setTextSize(11);
-        title.setMaxLines(1);
+        title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2.4f));
+        title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2.8f));
         r.addView(title);
 
         TextView cont = new TextView(this);
@@ -273,12 +273,11 @@ public class LibraryActivity extends AppCompatActivity {
         cont.setTextSize(10);
         cont.setMaxLines(1);
         cont.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        cont.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f));
+        cont.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f));
         r.addView(cont);
 
-        addCell(r, o.optString("status", "—"), 0.7f, 0xFFBBBBBB);
-        addCell(r, o.optString("lastRead", "—"), 0.8f, 0xFF979BA8);
-        addCell(r, o.optString("updated", ""), 0.7f, 0xFF979BA8);
+        addCell(r, o.optString("status", "—"), 0.8f, 0xFFBBBBBB);
+        addCell(r, o.optString("lastRead", "—"), 0.9f, 0xFF979BA8);
 
         Button del = new Button(this);
         del.setText("x");
@@ -317,20 +316,38 @@ public class LibraryActivity extends AppCompatActivity {
         row.addView(tv);
     }
 
-    /** Keeps long library titles from stretching the table (e.g. "That Time..."). */
-    private static String shortTitle(String s) {
-        if (s == null || s.trim().isEmpty()) return "Untitled";
-        String t = s.trim();
-        String[] words = t.split("\\s+");
-        if (words.length <= 3 && t.length() <= 28) return t;
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < Math.min(2, words.length); i++) {
-            if (i > 0) b.append(' ');
-            b.append(words[i]);
+    /** Fallback for IDs whose title lookup fails: decode cx:<source>:<base64url>. */
+    private static String titleFromId(String id) {
+        if (id == null) return "Untitled";
+        try {
+            String[] parts = id.split(":", 3);
+            if (parts.length != 3) return id;
+            String b64 = parts[2].replace('-', '+').replace('_', '/');
+            while (b64.length() % 4 != 0) b64 += "=";
+            byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+            String url = new String(bytes, "UTF-8");
+            java.net.URI u = new java.net.URI(url);
+            String path = u.getPath();
+            if (path == null || path.isEmpty()) return id;
+            String[] seg = path.split("/");
+            String slug = "";
+            for (int i = seg.length - 1; i >= 0; i--) {
+                if (!seg[i].isEmpty()) { slug = seg[i]; break; }
+            }
+            if (slug.isEmpty()) return id;
+            slug = java.net.URLDecoder.decode(slug, "UTF-8").replaceAll("\\.(html?|php)$", "");
+            String[] words = slug.replaceAll("[-_]+", " ").trim().split("\\s+");
+            StringBuilder b = new StringBuilder();
+            for (String w : words) {
+                if (w.isEmpty()) continue;
+                if (b.length() > 0) b.append(' ');
+                b.append(Character.toUpperCase(w.charAt(0))).append(w.length() > 1 ? w.substring(1) : "");
+            }
+            String out = b.toString().trim();
+            return out.isEmpty() ? id : out;
+        } catch (Exception e) {
+            return id;
         }
-        String out = b.toString();
-        if (out.length() > 20) out = out.substring(0, 20).trim();
-        return out + "...";
     }
 
     private static String prettyStatus(String s) {

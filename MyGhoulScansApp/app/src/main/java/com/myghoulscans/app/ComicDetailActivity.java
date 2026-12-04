@@ -125,7 +125,8 @@ public class ComicDetailActivity extends AppCompatActivity {
 
     private class LoadTask extends AsyncTask<Void, Void, Void> {
         @Override protected Void doInBackground(Void... unused) {
-            String path = "/comick/title?id=" + q(mangaId);
+            String apiId = mangaId;
+            String path = "/comick/title?id=" + q(apiId);
             String raw = ApiClient.getCached(path, 10 * 60 * 1000);
             if (raw != null) {
                 try {
@@ -189,9 +190,39 @@ public class ComicDetailActivity extends AppCompatActivity {
                     }
                 } catch (Exception ignored) {}
             }
-            String chRaw = ApiClient.getCached("/comick/chapters?id=" + q(mangaId), 60 * 1000);
+            String chRaw = ApiClient.getCached("/comick/chapters?id=" + q(apiId), 60 * 1000);
             if (chRaw != null) {
                 try { chapters = new JSONObject(chRaw).optJSONArray("data"); } catch (Exception ignored) {}
+            }
+            // Some saved IDs point at sources that no longer serve their pages.
+            // Search by the decoded title and use the best live match instead.
+            if (chapters == null || chapters.length() == 0) {
+                String needle = (title == null || title.isEmpty() || title.equals(mangaId)) ? titleFromId(mangaId) : title;
+                if (needle != null && !needle.isEmpty()) {
+                    try {
+                        String searchRaw = ApiClient.getCached("/comick/search?q=" + ApiClient.q(needle), 30 * 60 * 1000);
+                        JSONArray results = searchRaw == null ? null : new JSONObject(searchRaw).optJSONArray("data");
+                        String bestId = "";
+                        String bestSource = "";
+                        int bestScore = 0;
+                        String n = normTitle(needle);
+                        if (results != null) for (int i = 0; i < results.length(); i++) {
+                            JSONObject r = results.optJSONObject(i);
+                            if (r == null) continue;
+                            String rid = r.optString("id", "");
+                            String rt = normTitle(r.optString("title", ""));
+                            if (rid.isEmpty() || rt.isEmpty()) continue;
+                            int score = rt.equals(n) ? 100 : (rt.contains(n) || n.contains(rt) ? 60 : 0);
+                            if (score > bestScore) { bestScore = score; bestId = rid; bestSource = r.optString("source", ""); }
+                        }
+                        if (!bestId.isEmpty() && !bestId.equals(apiId)) {
+                            apiId = bestId;
+                            if (!bestSource.isEmpty()) source = bestSource;
+                            chRaw = ApiClient.getCached("/comick/chapters?id=" + q(apiId), 60 * 1000);
+                            if (chRaw != null) chapters = new JSONObject(chRaw).optJSONArray("data");
+                        }
+                    } catch (Exception ignored) {}
+                }
             }
             // Cloud progress must be read off the UI thread (real network call).
             if (ApiClient.isSignedIn()) cloudProgress = ApiClient.progress();
@@ -353,6 +384,43 @@ public class ComicDetailActivity extends AppCompatActivity {
             findViewById(R.id.detailBookmark).setOnClickListener(click -> toggleBookmark());
             findViewById(R.id.detailDownloadAll).setOnClickListener(click -> openSheet());
         }
+    }
+
+    /** Readable title from cx:<source>:<base64url> when the title API fails. */
+    private static String titleFromId(String id) {
+        if (id == null) return "";
+        try {
+            String[] parts = id.split(":", 3);
+            if (parts.length != 3) return "";
+            String b64 = parts[2].replace('-', '+').replace('_', '/');
+            while (b64.length() % 4 != 0) b64 += "=";
+            byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+            String url = new String(bytes, "UTF-8");
+            java.net.URI u = new java.net.URI(url);
+            String path = u.getPath();
+            if (path == null || path.isEmpty()) return "";
+            String[] seg = path.split("/");
+            String slug = "";
+            for (int i = seg.length - 1; i >= 0; i--) {
+                if (!seg[i].isEmpty()) { slug = seg[i]; break; }
+            }
+            if (slug.isEmpty()) return "";
+            slug = java.net.URLDecoder.decode(slug, "UTF-8").replaceAll("\\.(html?|php)$", "");
+            String[] words = slug.replaceAll("[-_]+", " ").trim().split("\\s+");
+            StringBuilder b = new StringBuilder();
+            for (String w : words) {
+                if (w.isEmpty()) continue;
+                if (b.length() > 0) b.append(' ');
+                b.append(Character.toUpperCase(w.charAt(0))).append(w.length() > 1 ? w.substring(1) : "");
+            }
+            return b.toString().trim();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String normTitle(String s) {
+        return s == null ? "" : s.toLowerCase(java.util.Locale.US).replaceAll("[^a-z0-9]", "");
     }
 
     /** First number in a label/URL — used only as a resume-matching fallback. */
